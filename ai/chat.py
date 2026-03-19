@@ -1,21 +1,20 @@
-import openai
+from transformers import pipeline
 import os
 
+# Coloca tu token Hugging Face aquí o en variable de entorno HF_API_TOKEN
+os.environ["HF_API_TOKEN"] = "TU_TOKEN_HUGGINGFACE_AQUI"
 
-openai.api_key = os.getenv("OPENAI_API_KEY")
+# Modelo instruction-tuned rápido y gratuito
+generator = pipeline("text2text-generation", model="google/flan-t5-small")
 
-def preguntar_ia(pregunta):
+def generar_respuesta(pregunta):
     """
-    Genera respuesta tipo profesor usando GPT-3.5 gratuito
+    Genera respuesta tipo profesor paso a paso
+    usando Hugging Face gratuito
     """
-    if not openai.api_key:
-        return "Error: no se ha configurado la API Key de OpenAI."
-
-    respuesta = openai.chat.completions.create(
-        model="gpt-3.5-turbo",
-        messages=[
-            {"role": "system", "content": "Eres un profesor que explica paso a paso de forma sencilla."},
-            {"role": "user", "content": pregunta}
-        ]
-    )
-    return respuesta.choices[0].message.content
+    prompt = f"Explica paso a paso: {pregunta}"
+    try:
+        res = generator(prompt, max_length=150, do_sample=True)
+        return res[0]["generated_text"]
+    except Exception as e:
+        return f"Error al generar respuesta: {str(e)}"

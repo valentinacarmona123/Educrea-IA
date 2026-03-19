@@ -1,4 +1,3 @@
-
 import os
 import openai
 
@@ -19,7 +18,7 @@ def responder_pregunta(texto: str) -> str:
                 {"role": "user", "content": texto}
             ],
             temperature=0.7,
-            max_tokens=500
+            max_tokens=100
         )
         return respuesta.choices[0].message.content.strip()
     except Exception as e:

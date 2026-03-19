@@ -1,33 +1,28 @@
 from fastapi import FastAPI, UploadFile, File
-from ai.chat import preguntar_ia
+from fastapi.responses import HTMLResponse
+from ai.chat import generar_respuesta
 from utils.ocr import leer_texto_imagen
 import shutil
+from starlette.concurrency import run_in_threadpool
 
 app = FastAPI()
 
-@app.get("/")
+@app.get("/", response_class=HTMLResponse)
 def home():
-    return {"Educrea-IA funcionando (GPT-3.5 local)"}
+    with open("frontend/index.html", "r", encoding="utf-8") as f:
+        return f.read()
 
 @app.get("/chat")
-def chat(pregunta: str):
-    respuesta = preguntar_ia(pregunta)
+async def chat(pregunta: str):
+    # Ejecutar Hugging Face en hilo para no bloquear la UI
+    respuesta = await run_in_threadpool(generar_respuesta, pregunta)
     return {"respuesta": respuesta}
 
 @app.post("/imagen")
-def procesar_imagen(file: UploadFile = File(...)):
+async def procesar_imagen(file: UploadFile = File(...)):
     ruta = f"temp_{file.filename}"
-
     with open(ruta, "wb") as buffer:
         shutil.copyfileobj(file.file, buffer)
-
-    # 1. OCR
     texto = leer_texto_imagen(ruta)
-
-    # 2. IA
-    respuesta = preguntar_ia(f"Resuelve esto paso a paso: {texto}")
-
-    return {
-        "texto_detectado": texto,
-        "respuesta_ia": respuesta
-    }
+    respuesta = await run_in_threadpool(generar_respuesta, texto)
+    return {"texto_detectado": texto, "respuesta_ia": respuesta}
